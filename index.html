@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rusobo – Lightweight Windows Browser</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Rusobo</h1>
+  <p class="hero">A minimal dark‑mode Windows browser built for predictable memory behavior, clean chrome, and fast tab ergonomics.</p>
+</header>
+
+<section>
+  <h2>Download & Release</h2>
+  <div class="download-links">
+    <a href="https://github.com/dharunkumar2129/Rusobo/releases/latest">Latest Release (Windows x64 ZIP)</a>
+    <a href="https://github.com/dharunkumar2129/Rusobo/releases/latest">Windows x64 Installer (.msi)</a>
+  </div>
+  <p class="checksum">SHA‑256 checksums and release notes will appear here once a release is published.</p>
+  <p>Minimum runtime: <strong>Microsoft WebView2 Runtime</strong> (required for full web‑engine support).</p>
+</section>
+
+<section>
+  <h2>Key Capabilities</h2>
+  <ul>
+    <li><strong>Minimal Win32/OpenGL shell</strong> with DPI‑aware layout and dark‑glass styling.</li>
+    <li><strong>Strict single‑active‑tab sidecar cap</strong> (max_live_sidecars = 1) and background tab suspension/discarding rather than leaving dozens of tabs resident.</li>
+    <li><strong>Cache‑only cleanup</strong> and safe tab teardown so closed tabs do not leave stale per‑tab state behind.</li>
+    <li><strong>Non‑intrusive New Tab experience</strong> – ad‑supported option kept high‑level; no aggressive tracking.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Comparison vs. Standard Chromium Browsers</h2>
+  <ul>
+    <li><strong>Multi‑tab scaling:</strong> Standard Chromium browsers tend to keep many background renderers/processes active as tab counts grow; this browser prioritizes capping concurrent live web tabs and suspending or discarding idle ones.</li>
+    <li><strong>Shell overhead:</strong> Avoids heavy Electron/web‑framework chrome for menus, settings, and status bars.</li>
+    <li><strong>Session cleanup:</strong> Focuses on clean tab closure and cache trimming instead of indefinite background accumulation.</li>
+    <li><strong>Trade‑offs (be honest):</strong> Heavy sites like YouTube or web apps with DRM/auth still require a full modern web engine when active, so peak single‑tab memory on media‑heavy pages can still climb during long sessions.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>FAQ & Support</h2>
+  <dl>
+    <dt>WebView2 runtime requirements</dt>
+    <dd>Rusobo uses the Microsoft WebView2 runtime for web rendering. Ensure it is installed on Windows 10/11 or download it from <a href="https://aka.ms/webview2">aka.ms/webview2</a>.</dd>
+
+    <dt>Why some sites still use noticeable RAM while playing video</dt>
+    <dd>When a video page is active, the underlying WebEngine keeps buffers and decoders alive. Suspended tabs free this memory, but while playing, RAM usage reflects the active video pipeline.</dd>
+
+    <dt>Antivirus / SmartScreen notes for unsigned releases</dt>
+    <dd>Because the browser is distributed as an unsigned binary, Windows SmartScreen may show a warning. You can still run it by clicking “More info” → “Run anyway”. Your antivirus may also flag it; adding an exception for the executable is safe.</dd>
+
+    <dt>How to file issues</dt>
+    <dd>Head to the <a href="https://github.com/dharunkumar2129/Rusobo/issues">GitHub Issues</a> page and use the “Bug Report” or “Feature Request” template.</dd>
+  </dl>
+</section>
+
+<footer>
+  &copy; 2025 Rusobo · <a href="https://github.com/dharunkumar2129/Rusobo">GitHub Repository</a>
+</footer>
+
+</body>
+</html>
