@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="docs/assets/rusobo-logo.png" alt="Rusobo Browser Logo" width="110" />
+  <img src="assets/rusobo-logo.png" alt="Rusobo Browser Logo" width="110" />
   <h1>Rusobo — Low-RAM Windows Browser</h1>
   <p><strong>A lightweight, fast, dark-glass web browser for Windows 10 &amp; 11 engineered for predictable memory usage and minimal background bloat.</strong></p>
 
