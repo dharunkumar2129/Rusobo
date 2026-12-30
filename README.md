@@ -24,7 +24,7 @@
 ---
 
 <div align="center">
-  <img src="docs/assets/screenshot-ntp.png" alt="Rusobo Dark-Glass New Tab Page" width="90%" />
+  <img src="assets/rusobo-newtab.jpg" alt="Rusobo Dark-Glass New Tab Page" width="90%" />
   <br />
   <sub><em>Minimal dark-glass chrome, live clock New Tab Page, and compact native RAM | Cache footer.</em></sub>
 </div>
