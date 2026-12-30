@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rusobo Browser — Predictable Memory, Native Windows Speed</title>
+<meta name="description" content="A lightweight, native Win32/OpenGL browser shell powered by Microsoft Edge WebView2 for Windows 10/11. Predictable multi-tab memory, safe cache-only cleanup, and ~2.3 MB executable.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#030712;
+    --bg-elev:#08101f;
+    --surface:rgba(13,22,40,0.68);
+    --surface-strong:rgba(15,25,46,0.88);
+    --surface-hover:rgba(20,33,60,0.85);
+    --text:#f8fafc;
+    --muted:#94a3b8;
+    --subtle:#64748b;
+    --line:rgba(255,255,255,0.08);
+    --line-strong:rgba(255,255,255,0.14);
+    --blue:#4f8bff;
+    --violet:#8b5cf6;
+    --green:#22c55e;
+    --orange:#f97316;
+    --grad:linear-gradient(90deg, #60a5fa 0%, #a78bfa 100%);
+    --grad-btn:linear-gradient(135deg, #4f8bff 0%, #7c5cff 100%);
+    --radius:16px;
+    --radius-sm:12px;
+    --shadow:0 24px 60px -20px rgba(0,0,0,0.75);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    background:var(--bg);
+    color:var(--text);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+  ul{margin:0;padding:0;list-style:none}
+  button{font-family:inherit;cursor:pointer}
+  .mono{font-family:'JetBrains Mono',ui-monospace,SFMono-Regular,Consolas,monospace}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 28px}
+  .grad-text{
+    background:var(--grad);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  /* ============ AMBIENT BACKGROUND ============ */
+  .bg-grid{
+    position:fixed;inset:0;z-index:-2;pointer-events:none;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size:64px 64px;
+    mask-image:radial-gradient(ellipse 80% 55% at 50% 0%, #000 30%, transparent 100%);
+    -webkit-mask-image:radial-gradient(ellipse 80% 55% at 50% 0%, #000 30%, transparent 100%);
+  }
+  .bg-glow{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(700px 420px at 18% 8%, rgba(79,139,255,0.16), transparent 70%),
+      radial-gradient(620px 380px at 84% 12%, rgba(139,92,246,0.13), transparent 70%),
+      radial-gradient(500px 300px at 50% 85%, rgba(34,197,94,0.05), transparent 70%);
+  }
+
+  /* ============ NAVBAR ============ */
+  .topbar{
+    position:sticky;top:0;z-index:100;
+    backdrop-filter:blur(16px);
+    -webkit-backdrop-filter:blur(16px);
+    background:rgba(3,7,18,0.72);
+    border-bottom:1px solid var(--line);
+    transition:background .25s ease, border-color .25s ease;
+  }
+  .nav{
+    display:flex;align-items:center;justify-content:space-between;
+    height:72px;gap:16px;
+  }
+  .brand{
+    display:flex;align-items:center;gap:10px;
+    font-weight:800;font-size:19px;letter-spacing:-.03em;color:#fff;
+  }
+  .brand svg{width:28px;height:28px;flex:none}
+  .nav-links{
+    display:flex;align-items:center;gap:28px;
+    font-size:13.5px;font-weight:500;color:var(--muted);
+  }
+  .nav-links a{transition:color .2s;position:relative;padding:4px 0}
+  .nav-links a:hover{color:#fff}
+  .nav-actions{display:flex;align-items:center;gap:10px}
+  .os-pill{
+    display:inline-flex;align-items:center;gap:7px;
+    font-size:12px;font-weight:600;color:#cbd5e1;
+    background:rgba(255,255,255,0.045);
+    padding:7px 13px;border-radius:999px;
+    border:1px solid var(--line-strong);
+  }
+  .os-pill svg{width:13px;height:13px;fill:#60a5fa;flex:none}
+  .nav-cta{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 16px;border-radius:999px;
+    font-size:12.5px;font-weight:600;
+    background:#fff;color:#030712;
+    transition:transform .2s ease, box-shadow .2s ease;
+  }
+  .nav-cta:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(255,255,255,0.16)}
+
+  /* ============ BUTTONS ============ */
+  .btn-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    padding:13px 24px;border-radius:12px;
+    font-weight:600;font-size:14.5px;letter-spacing:-.01em;
+    transition:transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+    border:1px solid transparent;
+  }
+  .btn svg{width:16px;height:16px;flex:none}
+  .btn.primary{
+    background:#fff;color:#030712;
+    box-shadow:0 10px 30px -10px rgba(255,255,255,0.35);
+  }
+  .btn.primary:hover{transform:translateY(-2px);box-shadow:0 16px 36px -10px rgba(255,255,255,0.45)}
+  .btn.ghost{
+    background:rgba(255,255,255,0.045);color:#f1f5f9;
+    border-color:var(--line-strong);
+    backdrop-filter:blur(8px);
+  }
+  .btn.ghost:hover{background:rgba(255,255,255,0.09);transform:translateY(-2px)}
+
+  /* ============ HERO ============ */
+  .hero{padding:68px 0 84px;position:relative}
+  .hero-grid{
+    display:grid;grid-template-columns:1.02fr 1.18fr;gap:48px;align-items:center;
+  }
+  .eyebrow{
+    display:inline-flex;align-items:center;gap:8px;
+    font-size:11.5px;font-weight:600;color:#93c5fd;
+    background:rgba(79,139,255,0.1);
+    border:1px solid rgba(79,139,255,0.24);
+    padding:6px 12px;border-radius:999px;
+    letter-spacing:.03em;text-transform:uppercase;
+    margin-bottom:20px;
+  }
+  .eyebrow .pulse{
+    width:7px;height:7px;border-radius:50%;background:var(--green);
+    box-shadow:0 0 0 0 rgba(34,197,94,0.6);
+    animation:pulse 2.2s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(34,197,94,0.55)}
+    70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}
+    100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}
+  }
+  .hero h1{
+    font-size:clamp(42px, 5.2vw, 66px);
+    font-weight:800;letter-spacing:-.045em;line-height:1.02;
+    margin:0 0 18px;color:#fff;
+  }
+  .hero .lead{
+    font-size:19px;font-weight:600;color:#e2e8f0;
+    margin:0 0 12px;letter-spacing:-.015em;
+  }
+  .hero .copy{
+    font-size:15px;color:var(--muted);line-height:1.65;
+    margin:0;max-width:500px;
+  }
+  .hero-meta{
+    display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;
+    margin-top:26px;font-size:12.5px;color:#94a3b8;font-weight:500;
+  }
+  .hero-meta span{display:inline-flex;align-items:center;gap:6px}
+  .hero-meta svg{width:14px;height:14px;color:var(--green);flex:none}
+
+  /* Hero Screenshot Showcase */
+  .showcase{position:relative;perspective:1600px}
+  .showcase-glow{
+    position:absolute;inset:-14px;border-radius:24px;z-index:-1;
+    background:radial-gradient(circle at 60% 35%, rgba(79,139,255,0.28), rgba(139,92,246,0.14) 45%, transparent 72%);
+    filter:blur(26px);opacity:0.85;
+  }
+  .browser-frame{
+    position:relative;
+    border-radius:14px;overflow:hidden;
+    background:#0b1120;
+    border:1px solid rgba(255,255,255,0.14);
+    box-shadow:0 36px 80px -24px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.04) inset;
+    transform:rotateY(-4deg) rotateX(2deg);
+    transition:transform .45s cubic-bezier(.22,1,.36,1), border-color .3s ease;
+    cursor:zoom-in;
+  }
+  .browser-frame:hover{
+    transform:rotateY(0deg) rotateX(0deg) translateY(-4px);
+    border-color:rgba(96,165,250,0.4);
+  }
+  .browser-frame img{width:100%;height:auto;display:block}
+  .zoom-hint{
+    position:absolute;top:12px;right:12px;
+    background:rgba(3,7,18,0.72);backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,0.14);
+    color:#e2e8f0;font-size:11px;font-weight:600;
+    padding:5px 10px;border-radius:999px;
+    opacity:0;transform:translateY(-4px);
+    transition:opacity .2s ease, transform .2s ease;
+    pointer-events:none;
+  }
+  .browser-frame:hover .zoom-hint{opacity:1;transform:translateY(0)}
+
+  .float-chip{
+    position:absolute;left:-18px;bottom:-20px;
+    display:inline-flex;align-items:center;gap:10px;
+    background:rgba(8,14,26,0.92);
+    backdrop-filter:blur(14px);
+    border:1px solid rgba(34,197,94,0.3);
+    border-radius:12px;padding:8px 12px;
+    box-shadow:0 18px 40px -12px rgba(0,0,0,0.8);
+    animation:floatY 5s ease-in-out infinite;
+  }
+  .float-chip img{height:22px;width:auto;border-radius:4px}
+  .float-chip .fc-label{
+    font-size:10.5px;font-weight:600;color:var(--muted);
+    letter-spacing:.04em;text-transform:uppercase;
+    padding-right:8px;border-right:1px solid var(--line-strong);
+  }
+  @keyframes floatY{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-5px)}
+  }
+
+  /* ============ SECTION BASE ============ */
+  section{padding:76px 0}
+  .sec-header{text-align:center;max-width:680px;margin:0 auto 44px}
+  .sec-tag{
+    display:inline-block;font-size:11.5px;font-weight:700;
+    letter-spacing:.08em;text-transform:uppercase;color:#60a5fa;
+    margin-bottom:10px;
+  }
+  .sec-header h2{
+    font-size:clamp(28px, 3.4vw, 40px);
+    font-weight:800;letter-spacing:-.035em;line-height:1.12;
+    margin:0 0 12px;color:#fff;
+  }
+  .sec-header p{
+    font-size:15.5px;color:var(--muted);margin:0;line-height:1.65;
+  }
+
+  /* ============ PROOF / BENCHMARK SECTION ============ */
+  .proof-card{
+    background:var(--surface);
+    border:1px solid var(--line-strong);
+    border-radius:20px;
+    padding:28px;
+    backdrop-filter:blur(16px);
+    box-shadow:var(--shadow);
+  }
+  .proof-top{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+    margin-bottom:18px;
+  }
+  .proof-title{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px}
+  .proof-title .dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .proof-note{font-size:12px;color:var(--muted)}
+  .tm-frame{
+    border-radius:12px;overflow:hidden;
+    border:1px solid rgba(255,255,255,0.12);
+    background:#141820;
+    cursor:zoom-in;
+    transition:border-color .25s ease, transform .25s ease;
+  }
+  .tm-frame:hover{border-color:rgba(96,165,250,0.45);transform:translateY(-2px)}
+  .tm-frame img{width:100%;height:auto;display:block}
+
+  .stat-row{
+    display:grid;grid-template-columns:repeat(3, 1fr);gap:16px;
+    margin-top:22px;
+  }
+  .stat-box{
+    background:rgba(3,7,18,0.6);
+    border:1px solid var(--line);
+    border-radius:14px;padding:18px 20px;
+    display:flex;flex-direction:column;justify-content:center;gap:6px;
+  }
+  .stat-k{font-size:11.5px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .stat-v{font-size:24px;font-weight:800;letter-spacing:-.025em;color:#fff;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .stat-v .delta{
+    font-size:12px;font-weight:700;color:var(--green);
+    background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.22);
+    padding:2px 8px;border-radius:999px;
+  }
+  .stat-sub{font-size:12.5px;color:var(--subtle)}
+  .badge-img-wrap{
+    display:inline-flex;align-items:center;
+    background:#0c111d;border:1px solid rgba(34,197,94,0.25);
+    border-radius:8px;padding:4px 8px;width:fit-content;
+  }
+  .badge-img-wrap img{height:24px;width:auto;display:block}
+
+  /* Interactive Grace Period Control */
+  .grace-bar{
+    margin-top:22px;padding:18px 20px;border-radius:14px;
+    background:rgba(79,139,255,0.06);
+    border:1px solid rgba(79,139,255,0.18);
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;
+  }
+  .grace-copy{max-width:560px}
+  .grace-copy strong{display:block;font-size:14px;color:#fff;margin-bottom:2px}
+  .grace-copy span{font-size:13px;color:var(--muted)}
+  .grace-pills{display:flex;gap:8px;flex-wrap:wrap}
+  .grace-btn{
+    padding:7px 14px;border-radius:999px;
+    font-size:12.5px;font-weight:600;
+    background:rgba(255,255,255,0.04);
+    border:1px solid var(--line-strong);
+    color:var(--muted);
+    transition:all .2s ease;
+  }
+  .grace-btn:hover{color:#fff;border-color:rgba(255,255,255,0.26)}
+  .grace-btn.active{
+    background:rgba(79,139,255,0.18);
+    border-color:rgba(96,165,250,0.55);
+    color:#fff;
+    box-shadow:0 0 18px rgba(79,139,255,0.22);
+  }
+  .disclaimer-line{
+    margin-top:14px;font-size:12px;color:var(--subtle);text-align:center;
+  }
+
+  /* ============ FEATURES BENTO ============ */
+  .features-grid{
+    display:grid;grid-template-columns:repeat(3, 1fr);gap:18px;
+  }
+  .f-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:26px 24px;
+    display:flex;flex-direction:column;gap:12px;
+    transition:transform .25s ease, border-color .25s ease, background .25s ease;
+    position:relative;overflow:hidden;
+  }
+  .f-card::before{
+    content:"";position:absolute;inset:0;opacity:0;
+    background:radial-gradient(320px 180px at 10% 0%, rgba(79,139,255,0.12), transparent 70%);
+    transition:opacity .3s ease;pointer-events:none;
+  }
+  .f-card:hover{
+    transform:translateY(-4px);
+    border-color:rgba(96,165,250,0.3);
+    background:var(--surface-hover);
+  }
+  .f-card:hover::before{opacity:1}
+  .f-icon{
+    width:42px;height:42px;border-radius:11px;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(79,139,255,0.1);border:1px solid rgba(79,139,255,0.22);
+    color:#60a5fa;flex:none;
+  }
+  .f-icon.green{background:rgba(34,197,94,0.1);border-color:rgba(34,197,94,0.24);color:#4ade80}
+  .f-icon.violet{background:rgba(139,92,246,0.12);border-color:rgba(139,92,246,0.26);color:#a78bfa}
+  .f-icon.orange{background:rgba(249,115,22,0.12);border-color:rgba(249,115,22,0.26);color:#fb923c}
+  .f-icon svg{width:20px;height:20px}
+  .f-card h3{font-size:17px;font-weight:700;letter-spacing:-.02em;margin:0;color:#fff}
+  .f-card p{font-size:13.8px;color:var(--muted);margin:0;line-height:1.6}
+  .f-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:6px}
+  .f-tag{
+    font-size:11px;font-weight:600;color:#cbd5e1;
+    background:rgba(255,255,255,0.045);
+    border:1px solid var(--line);
+    padding:3px 9px;border-radius:999px;
+  }
+
+  /* ============ DESIGN SHOWCASE SPLIT ============ */
+  .split{
+    display:grid;grid-template-columns:1.1fr 0.9fr;gap:36px;align-items:center;
+    background:var(--surface);
+    border:1px solid var(--line-strong);
+    border-radius:20px;padding:30px;
+  }
+  .split-img{
+    border-radius:12px;overflow:hidden;border:1px solid var(--line-strong);
+    cursor:zoom-in;box-shadow:0 20px 50px -20px rgba(0,0,0,0.8);
+  }
+  .split-img img{width:100%;height:auto;display:block}
+  .split-copy h3{font-size:26px;font-weight:800;letter-spacing:-.03em;margin:0 0 12px}
+  .split-copy p{font-size:14.5px;color:var(--muted);margin:0 0 18px}
+  .mode-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+  .mode-pill{
+    font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;
+    border:1px solid var(--line-strong);background:rgba(255,255,255,0.04);color:#e2e8f0;
+  }
+  .mode-pill.amoled{background:#000;border-color:rgba(255,255,255,0.22)}
+  .mini-list{display:grid;gap:10px}
+  .mini-list li{
+    display:flex;align-items:flex-start;gap:10px;
+    font-size:13.5px;color:#cbd5e1;
+  }
+  .mini-list .ck{
+    width:18px;height:18px;border-radius:50%;flex:none;margin-top:2px;
+    background:rgba(34,197,94,0.12);border:1px solid rgba(34,197,94,0.28);
+    color:#4ade80;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;
+  }
+
+  /* ============ BUILT FOR SECTION ============ */
+  .personas{display:grid;grid-template-columns:repeat(3, 1fr);gap:18px}
+  .p-card{
+    background:rgba(8,16,31,0.75);border:1px solid var(--line);
+    border-radius:var(--radius);padding:24px;
+  }
+  .p-card .p-badge{
+    display:inline-flex;align-items:center;gap:6px;
+    font-size:11.5px;font-weight:600;color:#93c5fd;margin-bottom:10px;
+  }
+  .p-card h3{font-size:16.5px;font-weight:700;margin:0 0 8px}
+  .p-card p{font-size:13.5px;color:var(--muted);margin:0}
+  .anti-bloat{
+    margin-top:20px;padding:16px 22px;border-radius:14px;
+    background:rgba(255,255,255,0.025);border:1px solid var(--line);
+    display:flex;flex-wrap:wrap;justify-content:center;gap:14px 32px;
+    font-size:13px;font-weight:500;color:#cbd5e1;
+  }
+  .anti-bloat span{display:inline-flex;align-items:center;gap:8px}
+  .anti-bloat .no{color:#f87171;font-weight:800}
+
+  /* ============ HONEST POSITIONING ============ */
+  .honest-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .h-card{
+    border-radius:var(--radius);padding:28px;border:1px solid var(--line-strong);
+    background:var(--surface);
+  }
+  .h-card.good{border-color:rgba(34,197,94,0.24);background:linear-gradient(180deg, rgba(34,197,94,0.05), rgba(13,22,40,0.7))}
+  .h-card.honest{border-color:rgba(249,115,22,0.24);background:linear-gradient(180deg, rgba(249,115,22,0.05), rgba(13,22,40,0.7))}
+  .h-card h3{
+    font-size:18px;font-weight:700;margin:0 0 16px;
+    display:flex;align-items:center;gap:10px;
+  }
+  .h-list{display:grid;gap:12px}
+  .h-list li{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:#cbd5e1;line-height:1.55}
+  .h-list li strong{color:#fff}
+  .h-dot{
+    width:20px;height:20px;border-radius:50%;flex:none;margin-top:2px;
+    display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;
+  }
+  .good .h-dot{background:rgba(34,197,94,0.16);color:#4ade80}
+  .honest .h-dot{background:rgba(249,115,22,0.16);color:#fb923c}
+
+  /* ============ FAQ ============ */
+  .faq-list{max-width:820px;margin:0 auto;display:grid;gap:10px}
+  .faq-item{
+    background:var(--surface);border:1px solid var(--line);
+    border-radius:14px;overflow:hidden;
+    transition:border-color .2s ease;
+  }
+  .faq-item:hover{border-color:rgba(96,165,250,0.3)}
+  .faq-item.open{border-color:rgba(96,165,250,0.4)}
+  .faq-q{
+    width:100%;background:none;border:0;color:#fff;
+    padding:18px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px;
+    font-size:15px;font-weight:600;text-align:left;
+  }
+  .faq-toggle{
+    width:24px;height:24px;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(79,139,255,0.12);color:#60a5fa;
+    font-size:18px;line-height:1;transition:transform .25s ease;
+  }
+  .faq-item.open .faq-toggle{transform:rotate(45deg)}
+  .faq-a{
+    max-height:0;overflow:hidden;
+    transition:max-height .3s ease, padding .3s ease;
+    color:var(--muted);font-size:14px;line-height:1.65;
+    padding:0 22px;
+  }
+  .faq-item.open .faq-a{max-height:260px;padding:0 22px 20px}
+
+  /* ============ CTA BAND ============ */
+  .cta-wrap{padding:36px 0 84px}
+  .cta-band{
+    position:relative;overflow:hidden;
+    display:grid;grid-template-columns:1fr auto;align-items:center;gap:28px;
+    padding:38px 40px;border-radius:22px;
+    background:linear-gradient(125deg, rgba(20,34,64,0.92), rgba(14,20,38,0.95));
+    border:1px solid rgba(96,165,250,0.26);
+    box-shadow:0 30px 70px -25px rgba(0,0,0,0.85);
+  }
+  .cta-band::after{
+    content:"";position:absolute;right:-80px;top:-80px;width:280px;height:280px;
+    border-radius:50%;background:radial-gradient(circle, rgba(79,139,255,0.22), transparent 70%);
+    pointer-events:none;
+  }
+  .cta-left h3{font-size:clamp(24px, 3vw, 32px);font-weight:800;letter-spacing:-.03em;margin:0 0 8px}
+  .cta-left p{font-size:14.5px;color:var(--muted);margin:0}
+  .cta-right{display:flex;flex-direction:column;align-items:flex-end;gap:8px;position:relative;z-index:1}
+  .cta-sub{font-size:12px;color:var(--subtle)}
+
+  /* ============ FOOTER ============ */
+  .footer{border-top:1px solid var(--line);padding:28px 0 36px}
+  .footer-inner{
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;
+    font-size:13px;color:var(--subtle);
+  }
+  .footer-brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px;color:#fff}
+  .footer-links{display:flex;gap:22px;flex-wrap:wrap}
+  .footer-links a:hover{color:#fff}
+
+  /* ============ LIGHTBOX ============ */
+  .lightbox{
+    position:fixed;inset:0;z-index:999;
+    background:rgba(2,5,14,0.92);backdrop-filter:blur(10px);
+    display:none;align-items:center;justify-content:center;padding:24px;
+  }
+  .lightbox.open{display:flex}
+  .lightbox img{
+    max-width:94vw;max-height:88vh;border-radius:12px;
+    border:1px solid rgba(255,255,255,0.18);
+    box-shadow:0 30px 90px rgba(0,0,0,0.9);
+  }
+  .lightbox-close{
+    position:absolute;top:20px;right:24px;
+    width:40px;height:40px;border-radius:50%;
+    background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);
+    color:#fff;font-size:22px;line-height:1;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .lightbox-close:hover{background:rgba(255,255,255,0.2)}
+  .lightbox-cap{
+    position:absolute;bottom:20px;left:50%;transform:translateX(-50%);
+    font-size:13px;color:#cbd5e1;background:rgba(3,7,18,0.8);
+    padding:7px 14px;border-radius:999px;border:1px solid var(--line-strong);
+  }
+
+  /* ============ RESPONSIVE ============ */
+  @media (max-width:1024px){
+    .hero-grid{grid-template-columns:1fr;text-align:center}
+    .hero .copy{margin-left:auto;margin-right:auto}
+    .btn-row,.hero-meta{justify-content:center}
+    .browser-frame{transform:none;max-width:680px;margin:0 auto}
+    .float-chip{left:12px;bottom:-16px}
+    .nav-links{display:none}
+    .features-grid,.personas{grid-template-columns:repeat(2, 1fr)}
+    .split,.honest-grid{grid-template-columns:1fr}
+    .stat-row,.cta-band{grid-template-columns:1fr}
+    .cta-right{align-items:flex-start}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 18px}
+    section{padding:56px 0}
+    .hero{padding:44px 0 64px}
+    .features-grid,.personas{grid-template-columns:1fr}
+    .os-pill{display:none}
+    .proof-card,.split,.cta-band{padding:20px}
+    .float-chip .fc-label{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="bg-glow" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="wrap nav">
+    <a class="brand" href="#">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#4f8bff"/><stop offset="1" stop-color="#8b5cf6"/>
+          </linearGradient>
+        </defs>
+        <path d="M16 2a14 14 0 1 0 14 14c0-4-3-6.5-6.5-6.5 2 2 2 6.5-1.5 8.5s-8.5 1-9.5-3.5 3.5-8.5 8-8.5c2.5 0 4 1.2 5 2.5C24.5 5 21 2 16 2z" fill="url(#brandGrad)"/>
+        <circle cx="13" cy="15.5" r="3.2" fill="#fff" opacity=".92"/>
+      </svg>
+      Rusobo
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="#proof">Benchmarks</a>
+      <a href="#features">Features</a>
+      <a href="#design">Design</a>
+      <a href="#built-for">Who It's For</a>
+      <a href="#honesty">Honesty</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav-actions">
+      <div class="os-pill">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.2 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
+        Windows 10/11
+      </div>
+      <a href="#download" class="nav-cta">Download</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <div class="eyebrow"><span class="pulse"></span>Native Win32/OpenGL · WebView2 Powered</div>
+        <h1>Rusobo <span class="grad-text">Browser</span></h1>
+        <p class="lead">Predictable memory. Native Windows speed.</p>
+        <p class="copy">Built around strict active-tab prioritization and a tiny native Windows shell (~2.3 MB). Keep dozens of tabs open without runaway RAM bloat, aggressive pop-ups, or losing your logins.</p>
+        <div class="btn-row">
+          <a href="#download" class="btn primary">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.2 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
+            Download for Windows
+          </a>
+          <a href="#proof" class="btn ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 14 4-4 4 4 5-5"/></svg>
+            See Task Manager Proof
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>~2.3 MB Rusobo.exe</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>No .NET or Node.js</span>
+          <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6 9 17l-5-5"/></svg>Cache-only cleanup</span>
+        </div>
+      </div>
+
+      <div class="showcase">
+        <div class="showcase-glow" aria-hidden="true"></div>
+        <div class="browser-frame" data-lightbox="assets/rusobo-newtab.jpg" data-caption="Rusobo Browser — Dark-glass New Tab page with live clock, shortcuts, and compact RAM & Cache footer">
+          <img src="assets/rusobo-newtab.jpg" alt="Rusobo Browser New Tab page showing dark-glass starry theme, live clock, search pill, quick shortcuts, and bottom RAM and Cache footer">
+          <span class="zoom-hint">Click to enlarge ↗</span>
+        </div>
+        <div class="float-chip" aria-label="Live memory trim badge from Rusobo">
+          <span class="fc-label">Live Footer</span>
+          <img src="assets/trimmed-badge.png" alt="TRIMMED -967.6 MB live indicator">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ REAL-WORLD PROOF ============ -->
+  <section id="proof">
+    <div class="wrap">
+      <div class="sec-header">
+        <span class="sec-tag">Real Task Manager Snapshot</span>
+        <h2>Predictable Multi-Tab Memory, Not Runaway Bloat</h2>
+        <p>Standard Chromium browsers keep dozens of background tabs, frames, and scripts alive at once. On 8 GB or 16 GB laptops, 15–20 tabs quickly eat gigabytes of RAM. Rusobo prioritizes the active tab and trims the rest.</p>
+      </div>
+
+      <div class="proof-card">
+        <div class="proof-top">
+          <div class="proof-title"><span class="dot"></span>Google Chrome (21 processes) vs Rusobo.exe</div>
+          <div class="proof-note">Captured directly from Windows Task Manager · Click image to zoom</div>
+        </div>
+
+        <div class="tm-frame" data-lightbox="assets/task-manager-comparison.jpg" data-caption="Windows Task Manager snapshot: Google Chrome (21) at 2,282.8 MB RAM & 7.4% CPU vs Rusobo.exe at 743.4 MB RAM & 0.5% CPU">
+          <img src="assets/task-manager-comparison.jpg" alt="Windows Task Manager comparing Google Chrome using 7.4% CPU and 2,282.8 MB Memory against Rusobo.exe using 0.5% CPU and 743.4 MB Memory">
+        </div>
+
+        <div class="stat-row">
+          <div class="stat-box">
+            <span class="stat-k">Memory Usage (Snapshot)</span>
+            <div class="stat-v mono">743.4 <span style="font-size:14px;color:var(--muted);font-weight:500">MB</span> <span class="delta">−67%</span></div>
+            <span class="stat-sub">vs 2,282.8 MB on Google Chrome (21)</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">CPU Overhead (Snapshot)</span>
+            <div class="stat-v mono">0.5% <span class="delta">−93%</span></div>
+            <span class="stat-sub">vs 7.4% CPU · 0.1 MB/s Disk</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-k">Automatic Background Trim</span>
+            <div class="badge-img-wrap">
+              <img src="assets/trimmed-badge.png" alt="TRIMMED -967.6 MB status badge">
+            </div>
+            <span class="stat-sub">Real status readout after idle tab suspension</span>
+          </div>
+        </div>
+
+        <div class="grace-bar">
+          <div class="grace-copy">
+            <strong>Choose your idle tab grace period</strong>
+            <span id="graceDesc">Default (~60s): Idle background tabs suspend automatically after 1 minute, while active audio and video tabs stay untouched.</span>
+          </div>
+          <div class="grace-pills" role="group" aria-label="Idle grace period options">
+            <button type="button" class="grace-btn" data-mode="20s">20s</button>
+            <button type="button" class="grace-btn active" data-mode="60s">60s (Default)</button>
+            <button type="button" class="grace-btn" data-mode="180s">180s</button>
+            <button type="button" class="grace-btn" data-mode="off">Off</button>
+          </div>
+        </div>
+        <p class="disclaimer-line">Actual RAM depends on what your active tab is doing — HD video and heavy web apps still use real WebView2 engine memory while active.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURES ============ -->
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-header">
+        <span class="sec-tag">Core Engineering</span>
+        <h2>Built Light From the Shell Down</h2>
+        <p>Every piece of Rusobo exists to keep your laptop responsive, your sessions intact, and your browsing distraction-free.</p>
+      </div>
+
+      <div class="features-grid">
+        <article class="f-card">
+          <div class="f-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 20h10M12 16v4M7 10h2l2-3 2 6 2-3h2"/></svg>
+          </div>
+          <h3>Predictable Multi-Tab Memory</h3>
+          <p>Strict active-tab prioritization automatically suspends or discards idle tabs after your chosen grace period, while leaving active audio and video tabs completely untouched.</p>
+          <div class="f-tags">
+            <span class="f-tag">20s / 60s / 180s / Off</span>
+            <span class="f-tag">Audio/Video Exempt</span>
+          </div>
+        </article>
+
+        <article class="f-card">
+          <div class="f-icon orange">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.2 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
+          </div>
+          <h3>Native Windows Shell</h3>
+          <p>No Electron or heavy web-framework UI chrome. Tabs, omnibox, navigation controls, settings popovers, onboarding, and the compact footer render natively via Win32/OpenGL.</p>
+          <div class="f-tags">
+            <span class="f-tag">Win32 / OpenGL</span>
+            <span class="f-tag">100% / 125% / 150% DPI</span>
+          </div>
+        </article>
+
+        <article class="f-card">
+          <div class="f-icon green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+          </div>
+          <h3>Safe Cache-Only Auto Cleanup</h3>
+          <p>Non-blocking disk-cache cleanup trims stale thumbnails and media fragments without touching cookies or local storage — so Google, Gmail, and web apps stay signed in.</p>
+          <div class="f-tags">
+            <span class="f-tag">Cookies Intact</span>
+            <span class="f-tag">Clean Tab Teardown</span>
+          </div>
+        </article>
+
+        <article class="f-card">
+          <div class="f-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+          </div>
+          <h3>Modern Web & Real Stability</h3>
+          <p>Powered by Microsoft Edge WebView2 for modern JS apps, DRM streaming, and hardware video decoding. No risky hard RAM cutoffs — official trimming plus <code class="mono" style="font-size:12px;color:#93c5fd">ProcessFailed</code> recovery.</p>
+          <div class="f-tags">
+            <span class="f-tag">DRM & HW Decode</span>
+            <span class="f-tag">Crash Recovery</span>
+          </div>
+        </article>
+
+        <article class="f-card">
+          <div class="f-icon violet">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2.2-.8 2.2-1.9 0-.9-.6-1.5-.6-2.3 0-1 .8-1.8 1.9-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="10.5" r="1"/><circle cx="10.5" cy="7.5" r="1"/><circle cx="13.5" cy="7.5" r="1"/></svg>
+          </div>
+          <h3>Calm Dark-Glass Design</h3>
+          <p>Minimalist interface with selectable color modes, accent themes, lightweight wallpaper moods, and a distraction-free New Tab page showing only what you actually need.</p>
+          <div class="f-tags">
+            <span class="f-tag">Auto / Dark / Light / AMOLED</span>
+            <span class="f-tag">Accent Themes</span>
+          </div>
+        </article>
+
+        <article class="f-card">
+          <div class="f-icon green">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+          </div>
+          <h3>Tiny Native Footprint</h3>
+          <p>Ships as a ~2.3 MB native executable (<code class="mono" style="font-size:12px;color:#4ade80">Rusobo.exe</code>) with zero .NET or Node.js runtime bloat. Closing a tab explicitly releases its resources and temp session files.</p>
+          <div class="f-tags">
+            <span class="f-tag">~2.3 MB Executable</span>
+            <span class="f-tag">Zero Orphan Files</span>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DESIGN SHOWCASE ============ -->
+  <section id="design">
+    <div class="wrap">
+      <div class="split">
+        <div class="split-img" data-lightbox="assets/rusobo-newtab.jpg" data-caption="Rusobo Browser — Dark-glass New Tab page with live clock, greeting, search pill, quick shortcuts, and minimal RAM/Cache footer">
+          <img src="assets/rusobo-newtab.jpg" alt="Rusobo Browser calm dark-glass interface with live clock and bottom footer">
+        </div>
+        <div class="split-copy">
+          <span class="sec-tag">Calm, Customizable UI</span>
+          <h3>Designed to Feel Quiet and Transparent</h3>
+          <p>Everything stays out of your way until you need it — paired with a fixed, compact native bottom footer that shows only RAM and Cache. Never cluttered with noisy debug metrics, never wrapping, and never extending the window.</p>
+          <div class="mode-pills">
+            <span class="mode-pill">Automatic</span>
+            <span class="mode-pill">Dark</span>
+            <span class="mode-pill">Light</span>
+            <span class="mode-pill amoled">AMOLED</span>
+          </div>
+          <ul class="mini-list">
+            <li><span class="ck">✓</span><span>Live clock, greeting, search pill, and quick shortcuts on New Tab</span></li>
+            <li><span class="ck">✓</span><span>Accent color themes and built-in lightweight wallpaper moods</span></li>
+            <li><span class="ck">✓</span><span>Compact native footer showing only <strong class="mono" style="font-size:12.5px">RAM | Cache</strong> and live status</span></li>
+            <li><span class="ck">✓</span><span>Crisp Win32/OpenGL text and icons across 100%, 125%, and 150% DPI</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BUILT FOR ============ -->
+  <section id="built-for">
+    <div class="wrap">
+      <div class="sec-header">
+        <span class="sec-tag">Low-End & Everyday Windows Laptops</span>
+        <h2>Made for Real Multitasking on 8 GB & 16 GB Machines</h2>
+        <p>Keep your IDEs, games, or office apps responsive while your browser stays lean in the background.</p>
+      </div>
+
+      <div class="personas">
+        <div class="p-card">
+          <div class="p-badge">01 · Students</div>
+          <h3>Research Without Slowdowns</h3>
+          <p>Open lecture slides, PDFs, Docs, and reference tabs side by side without watching your 8 GB laptop stall mid-assignment.</p>
+        </div>
+        <div class="p-card">
+          <div class="p-badge">02 · Developers</div>
+          <h3>Save RAM for Your Tools</h3>
+          <p>Leave docs, dashboards, and PRs open while keeping gigabytes free for VS Code, Visual Studio, emulators, and local builds.</p>
+        </div>
+        <div class="p-card">
+          <div class="p-badge">03 · Everyday Users</div>
+          <h3>Clean, Fast, Zero Noise</h3>
+          <p>A tiny ~2.3 MB native Windows browser that launches quickly, stays out of your way, and never hijacks your screen.</p>
+        </div>
+      </div>
+
+      <div class="anti-bloat">
+        <span><b class="no">✕</b> No aggressive browser pop-ups</span>
+        <span><b class="no">✕</b> No bloated sidebar widgets</span>
+        <span><b class="no">✕</b> No hidden background processes</span>
+        <span><b class="no">✕</b> No .NET or Node.js runtime bloat</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HONEST POSITIONING ============ -->
+  <section id="honesty">
+    <div class="wrap">
+      <div class="sec-header">
+        <span class="sec-tag">Straight Talk</span>
+        <h2>Honest Positioning Builds Real Trust</h2>
+        <p>We’d rather be upfront about how modern web engines actually work than make unrealistic magic claims.</p>
+      </div>
+
+      <div class="honest-grid">
+        <div class="h-card good">
+          <h3><span class="h-dot">✓</span> What Rusobo Excels At</h3>
+          <ul class="h-list">
+            <li><span class="h-dot">✓</span><span><strong>Background bloat control:</strong> Suspends/discards idle tabs automatically so tab count stops multiplying RAM.</span></li>
+            <li><span class="h-dot">✓</span><span><strong>Minimal native shell:</strong> Win32/OpenGL UI avoids shipping an extra Electron or web-based shell just to draw tabs and menus.</span></li>
+            <li><span class="h-dot">✓</span><span><strong>Safe cache hygiene:</strong> Clears stale disk cache while keeping cookies and local storage logins intact.</span></li>
+            <li><span class="h-dot">✓</span><span><strong>Full compatibility:</strong> Evergreen WebView2 handles modern sites, DRM streaming, and hardware video decoding.</span></li>
+          </ul>
+        </div>
+        <div class="h-card honest">
+          <h3><span class="h-dot">!</span> What We Won’t Pretend</h3>
+          <ul class="h-list">
+            <li><span class="h-dot">!</span><span><strong>Active single-tab video still uses real RAM:</strong> Streaming HD YouTube or running heavy SPAs requires a full modern web engine while active — Rusobo controls background bloat and cleans up after you leave instead of breaking active sites.</span></li>
+            <li><span class="h-dot">!</span><span><strong>Focused on Windows 10/11:</strong> Built natively for Windows with the Evergreen WebView2 Runtime, rather than trying to be a bloated cross-platform wrapper.</span></li>
+            <li><span class="h-dot">!</span><span><strong>No risky hard memory caps:</strong> We don’t kill heavy pages like YouTube or Google Docs mid-session just to chase a smaller screenshot number.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section id="faq">
+    <div class="wrap">
+      <div class="sec-header">
+        <span class="sec-tag">FAQ</span>
+        <h2>Common Questions</h2>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item">
+          <button type="button" class="faq-q"><span>How does Rusobo keep multi-tab RAM predictable?</span><span class="faq-toggle">+</span></button>
+          <div class="faq-a">Rusobo uses strict active-tab prioritization. Idle background tabs are suspended or discarded automatically after a grace period — defaulting to ~60 seconds, with options for 20s, 60s, 180s, or Off. Active audio and video tabs stay untouched.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q"><span>Will auto cache cleanup log me out of Google or Gmail?</span><span class="faq-toggle">+</span></button>
+          <div class="faq-a">No. Rusobo performs safe, non-blocking disk-cache cleanup only. It does not touch your cookies or local storage, so your Google, Gmail, and web app sessions remain signed in while stale thumbnails and media fragments get trimmed.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q"><span>Why does active video still use significant RAM?</span><span class="faq-toggle">+</span></button>
+          <div class="faq-a">Rendering HD video on YouTube or complex web apps requires a full modern browser engine (Microsoft Edge WebView2) while the tab is active. Instead of crashing heavy pages with artificial hard caps, Rusobo eliminates shell bloat, suspends idle tabs, and cleans up after you leave.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q"><span>Why is Rusobo only for Windows 10/11?</span><span class="faq-toggle">+</span></button>
+          <div class="faq-a">Focusing strictly on Windows lets Rusobo ship a crisp Win32/OpenGL native shell (~2.3 MB for Rusobo.exe) paired with the Evergreen WebView2 Runtime — with zero .NET, Node.js, or cross-platform framework overhead.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" class="faq-q"><span>What happens if a heavy tab crashes?</span><span class="faq-toggle">+</span></button>
+          <div class="faq-a">Rusobo uses clean crash recovery via WebView2’s <code>ProcessFailed</code> handling alongside official background suspension/trimming so a single misbehaving tab doesn’t take down your whole browsing session.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CTA BAND ============ -->
+  <section class="cta-wrap" id="download">
+    <div class="wrap">
+      <div class="cta-band">
+        <div class="cta-left">
+          <h3>Give your Windows laptop its RAM back.</h3>
+          <p>Download the ~2.3 MB native browser shell with predictable memory and calm dark-glass design.</p>
+        </div>
+        <div class="cta-right">
+          <a href="https://github.com/rusobo/rusobo/releases/latest" class="btn primary">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.2 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
+            Download Rusobo for Windows
+          </a>
+          <span class="cta-sub">Windows 10/11 · Evergreen WebView2 Runtime · No .NET / Node.js</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div class="footer-brand">
+      <svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M16 2a14 14 0 1 0 14 14c0-4-3-6.5-6.5-6.5 2 2 2 6.5-1.5 8.5s-8.5 1-9.5-3.5 3.5-8.5 8-8.5c2.5 0 4 1.2 5 2.5C24.5 5 21 2 16 2z" fill="url(#brandGrad)"/><circle cx="13" cy="15.5" r="3.2" fill="#fff" opacity=".92"/></svg>
+      Rusobo
+    </div>
+    <nav class="footer-links" aria-label="Footer navigation">
+      <a href="#proof">Benchmarks</a>
+      <a href="#features">Features</a>
+      <a href="#design">Design</a>
+      <a href="#honesty">Honesty</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/rusobo/rusobo">GitHub</a>
+    </nav>
+    <div>© 2026 Rusobo Browser · Built natively for Windows 10/11</div>
+  </div>
+</footer>
+
+<!-- Lightbox -->
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview">
+  <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close preview">×</button>
+  <img id="lightboxImg" src="" alt="">
+  <div class="lightbox-cap" id="lightboxCap"></div>
+</div>
+
+<script>
+  // FAQ Accordion
+  document.querySelectorAll('.faq-q').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.faq-item');
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item.open').forEach(el => el.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    });
+  });
+
+  // Idle Grace Period selector
+  const graceMessages = {
+    '20s': 'Aggressive (20s): Best for 8 GB laptops — idle background tabs suspend quickly while active media tabs stay untouched.',
+    '60s': 'Default (~60s): Idle background tabs suspend automatically after 1 minute, while active audio and video tabs stay untouched.',
+    '180s': 'Relaxed (180s): Gives you 3 minutes to bounce back to background tabs before trimming idle memory.',
+    'off': 'Off: Keeps background tabs live when you have plenty of RAM headroom and prefer zero reload delay.'
+  };
+  const graceDesc = document.getElementById('graceDesc');
+  document.querySelectorAll('.grace-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.grace-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      graceDesc.textContent = graceMessages[btn.dataset.mode];
+    });
+  });
+
+  // Lightbox viewer
+  const lightbox = document.getElementById('lightbox');
+  const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxCap = document.getElementById('lightboxCap');
+  const lightboxClose = document.getElementById('lightboxClose');
+
+  function closeLightbox() {
+    lightbox.classList.remove('open');
+    lightboxImg.src = '';
+  }
+  document.querySelectorAll('[data-lightbox]').forEach(el => {
+    el.addEventListener('click', () => {
+      lightboxImg.src = el.dataset.lightbox;
+      lightboxImg.alt = el.dataset.caption || '';
+      lightboxCap.textContent = el.dataset.caption || '';
+      lightbox.classList.add('open');
+    });
+  });
+  lightboxClose.addEventListener('click', closeLightbox);
+  lightbox.addEventListener('click', e => { if (e.target === lightbox) closeLightbox(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLightbox(); });
+</script>
+</body>
+</html>
